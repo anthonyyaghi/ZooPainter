@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { shapeToRatio, ratioToShape, labToRgb, rgbToLab } from '../utils/math';
+import { shapeToRatio, ratioToShape, labToRgb, rgbToLab, calculateRectDimensions, calculateShapeAndSizeFromDimensions } from '../utils/math';
 
-export default function PropertiesPanel({ selectedRect, onUpdate, onExport, onDuplicate }) {
+export default function PropertiesPanel({ selectedRect, onUpdate, onExport, onDuplicate, onDelete }) {
     if (!selectedRect) {
         return (
             <div className="panel" style={{ width: '300px' }}>
@@ -34,6 +34,14 @@ export default function PropertiesPanel({ selectedRect, onUpdate, onExport, onDu
         const newLab = { ...lab, [key]: parseInt(val) };
         const newRgb = labToRgb(newLab.l, newLab.a, newLab.b);
         onUpdate(selectedRect.id, { color: newRgb });
+    };
+
+    // Calculate current dimensions for display
+    const { width, height } = calculateRectDimensions(selectedRect.size, selectedRect.shape);
+
+    const handleDimensionChange = (newWidth, newHeight) => {
+        const { shape, size } = calculateShapeAndSizeFromDimensions(newWidth, newHeight);
+        onUpdate(selectedRect.id, { shape, size });
     };
 
     return (
@@ -122,6 +130,28 @@ export default function PropertiesPanel({ selectedRect, onUpdate, onExport, onDu
             </div>
 
             <div className="control-group">
+                <label>Dimensions</label>
+                <div className="control-row">
+                    <label>W</label>
+                    <input
+                        type="number"
+                        value={width}
+                        onChange={(e) => handleDimensionChange(parseInt(e.target.value) || 0, height)}
+                        style={{ width: '80px' }}
+                    />
+                </div>
+                <div className="control-row">
+                    <label>H</label>
+                    <input
+                        type="number"
+                        value={height}
+                        onChange={(e) => handleDimensionChange(width, parseInt(e.target.value) || 0)}
+                        style={{ width: '80px' }}
+                    />
+                </div>
+            </div>
+
+            <div className="control-group">
                 <label>Size</label>
                 <input
                     type="range"
@@ -160,6 +190,7 @@ export default function PropertiesPanel({ selectedRect, onUpdate, onExport, onDu
 
             <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 <button onClick={onDuplicate} style={{ width: '100%' }}>Duplicate Selected</button>
+                <button onClick={onDelete} style={{ width: '100%', backgroundColor: '#d32f2f', color: 'white' }}>Delete</button>
                 <button onClick={onExport} style={{ width: '100%' }}>Export All</button>
             </div>
         </div>

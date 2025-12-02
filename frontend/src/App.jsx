@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import Canvas from './components/Canvas';
 import PropertiesPanel from './components/PropertiesPanel';
-import { rgbToLab, shapeToRatio, ratioToShape, calculateRectDimensions, calculateShapeAndSizeFromDimensions } from './utils/math';
+import { rgbToLab, shapeToRatio, ratioToShape } from './utils/math';
 
 export default function App() {
   const [rectangles, setRectangles] = useState([]);
@@ -13,11 +13,7 @@ export default function App() {
   const [snapEnabled, setSnapEnabled] = useState(false);
   const [snapIncrement, setSnapIncrement] = useState(10);
 
-  // Calculator State
-  const [calcWidth, setCalcWidth] = useState(800);
-  const [calcHeight, setCalcHeight] = useState(400);
-  const [calcShape, setCalcShape] = useState(5000);
-  const [calcSize, setCalcSize] = useState(300);
+
 
   const handleAddRect = (rect) => {
     const newRect = {
@@ -53,6 +49,12 @@ export default function App() {
     setRectangles(rectangles.map(r => r.id === id ? { ...r, ...updates } : r));
   };
 
+  const handleDeleteRect = () => {
+    if (!selectedId) return;
+    setRectangles(rectangles.filter(r => r.id !== selectedId));
+    setSelectedId(null);
+  };
+
   const handleExport = () => {
     const lines = rectangles.map((r, i) => {
       const lab = rgbToLab(r.color.r, r.color.g, r.color.b);
@@ -72,12 +74,7 @@ export default function App() {
 
   const selectedRect = rectangles.find(r => r.id === selectedId);
 
-  // Calculator Logic
-  const calcRatio = calcWidth / calcHeight;
-  const calcShapeResult = ratioToShape(calcRatio);
 
-  // Reverse Calc: Shape + Size -> W/H
-  const { width: calcReverseW, height: calcReverseH } = calculateRectDimensions(calcSize, calcShape);
 
   return (
     <div style={{ display: 'flex', width: '100%', height: '100vh' }}>
@@ -143,67 +140,7 @@ export default function App() {
           </div>
         </div>
 
-        <hr style={{ width: '100%', borderColor: '#333' }} />
 
-        {/* Calculators */}
-        <div className="control-group">
-          <label>Aspect Ratio Calc</label>
-          <div className="control-row">
-            <input
-              type="number"
-              placeholder="W"
-              value={calcWidth}
-              onChange={(e) => setCalcWidth(parseInt(e.target.value))}
-              style={{ width: '60px' }}
-            />
-            <span>x</span>
-            <input
-              type="number"
-              placeholder="H"
-              value={calcHeight}
-              onChange={(e) => setCalcHeight(parseInt(e.target.value))}
-              style={{ width: '60px' }}
-            />
-          </div>
-          <div style={{ fontSize: '0.8em', color: '#aaa' }}>
-            → Shape: {Math.round(calcShapeResult)}<br />
-            → Ratio: {calcRatio.toFixed(2)}:1
-          </div>
-          {selectedRect && (
-            <button
-              style={{ fontSize: '0.8em', marginTop: '5px' }}
-              onClick={() => handleUpdateRect(selectedRect.id, { shape: Math.round(calcShapeResult) })}
-            >
-              Apply to Selected
-            </button>
-          )}
-        </div>
-
-        <div className="control-group">
-          <label>Reverse Calc</label>
-          <div className="control-row">
-            <label>Shape</label>
-            <input
-              type="number"
-              value={calcShape}
-              onChange={(e) => setCalcShape(parseInt(e.target.value))}
-              style={{ width: '60px' }}
-            />
-          </div>
-          <div className="control-row">
-            <label>Size</label>
-            <input
-              type="number"
-              value={calcSize}
-              onChange={(e) => setCalcSize(parseInt(e.target.value))}
-              style={{ width: '60px' }}
-            />
-          </div>
-          <div style={{ fontSize: '0.8em', color: '#aaa' }}>
-            → W: ~{Math.round(calcReverseW)}px<br />
-            → H: ~{Math.round(calcReverseH)}px
-          </div>
-        </div>
 
         <div style={{ marginTop: 'auto', fontSize: '0.8em', color: '#666' }}>
           {rectangles.length} Rectangles
@@ -231,6 +168,7 @@ export default function App() {
         onUpdate={handleUpdateRect}
         onExport={handleExport}
         onDuplicate={handleDuplicateRect}
+        onDelete={handleDeleteRect}
       />
     </div>
   );
